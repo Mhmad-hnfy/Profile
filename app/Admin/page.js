@@ -39,6 +39,36 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("hero");
   const [editingProject, setEditingProject] = useState(null);
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  async function uploadImage(e) {
+    let file = e.target.files[0];
+    if (!file) return;
+
+    setUploading(true);
+    const fileExt = file.name.split(".").pop();
+    const fileName = `${Math.random()}.${fileExt}`;
+    const filePath = `${fileName}`;
+
+    let { error: uploadError } = await supabase.storage
+      .from("projects")
+      .upload(filePath, file);
+
+    if (uploadError) {
+      alert("Error uploading image: " + uploadError.message);
+      setUploading(false);
+      return;
+    }
+
+    const { data } = supabase.storage.from("projects").getPublicUrl(filePath);
+
+    if (editingProject) {
+      setEditingProject({ ...editingProject, image: data.publicUrl });
+    } else {
+      setNewProject({ ...newProject, image: data.publicUrl });
+    }
+    setUploading(false);
+  }
 
   useEffect(() => {
     async function getSession() {
@@ -523,24 +553,39 @@ export default function AdminDashboard() {
               </div>
               <div className="space-y-1">
                 <label className="text-[10px] font-mono text-slate-500 uppercase tracking-widest pl-1">
-                  Image URL
+                  Project Image
                 </label>
-                <input
-                  placeholder="https://images.unsplash.com/..."
-                  value={
-                    editingProject ? editingProject.image : newProject.image
-                  }
-                  onChange={(e) => {
-                    if (editingProject)
-                      setEditingProject({
-                        ...editingProject,
-                        image: e.target.value,
-                      });
-                    else
-                      setNewProject({ ...newProject, image: e.target.value });
-                  }}
-                  className="w-full bg-white/5 border border-white/10 p-3 rounded-xl focus:border-indigo-500 outline-none text-sm transition-all"
-                />
+                <div className="space-y-2">
+                  {(editingProject?.image || newProject.image) && (
+                    <img
+                      src={
+                        editingProject ? editingProject.image : newProject.image
+                      }
+                      alt="Preview"
+                      className="w-full h-32 object-cover rounded-xl border border-white/10"
+                    />
+                  )}
+                  <div className="relative">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={uploadImage}
+                      className="w-full bg-white/5 border border-white/10 p-3 rounded-xl focus:border-indigo-500 outline-none text-sm transition-all file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer"
+                      disabled={uploading}
+                    />
+                    {uploading && (
+                      <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
+                        <Loader2
+                          className="animate-spin text-indigo-500"
+                          size={18}
+                        />
+                        <span className="text-xs text-slate-400">
+                          Uploading...
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
               <div className="space-y-1">
                 <label className="text-[10px] font-mono text-slate-500 uppercase tracking-widest pl-1">
