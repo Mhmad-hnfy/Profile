@@ -72,14 +72,23 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     async function getSession() {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session) {
+      try {
+        const {
+          data: { session },
+          error,
+        } = await supabase.auth.getSession();
+
+        if (error) throw error;
+
+        if (!session) {
+          router.push("/login");
+        } else {
+          setSession(session);
+          setAuthLoading(false);
+        }
+      } catch (error) {
+        console.error("Error checking session:", error.message);
         router.push("/login");
-      } else {
-        setSession(session);
-        setAuthLoading(false);
       }
     }
     getSession();
